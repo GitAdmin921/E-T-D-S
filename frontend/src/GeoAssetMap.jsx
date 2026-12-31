@@ -1,10 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import L from 'leaflet';
-import {feature} from 'topojson-client';
-import world from 'world-atlas/countries-110m.json';
 import 'leaflet/dist/leaflet.css';
-
-const countries=feature(world,world.objects.countries);
 
 export default function GeoAssetMap({locations,selectedName,onSelect,placing,onPlace}){
   const host=useRef(null),map=useRef(null),markers=useRef(null),tiles=useRef(null),boundsKey=useRef('');
@@ -12,10 +8,8 @@ export default function GeoAssetMap({locations,selectedName,onSelect,placing,onP
   const [streets,setStreets]=useState(true);
   callbacks.current={onSelect,onPlace,placing};
   useEffect(()=>{
-    const instance=L.map(host.current,{worldCopyJump:true,minZoom:2}).setView([20,0],2);
+    const instance=L.map(host.current,{worldCopyJump:true,minZoom:3,maxZoom:19}).setView([22.5,79],5);
     map.current=instance;
-    L.geoJSON(countries,{interactive:false,style:{color:'#91a59d',weight:1,fillColor:'#dce5d7',fillOpacity:1}}).addTo(instance);
-    instance.attributionControl.addAttribution('Natural Earth / world-atlas');
     markers.current=L.layerGroup().addTo(instance);
     instance.on('click',e=>{if(callbacks.current.placing){
       const lon=((e.latlng.lng+180)%360+360)%360-180;
@@ -39,7 +33,8 @@ export default function GeoAssetMap({locations,selectedName,onSelect,placing,onP
     const key=locations.map(l=>l.name+':'+l.lat+','+l.lon).sort().join('|');
     if(key!==boundsKey.current){
       boundsKey.current=key;
-      if(locations.length)map.current.fitBounds(locations.map(l=>[l.lat,l.lon]),{padding:[35,35],maxZoom:14});
+      if(locations.length===1)map.current.setView([locations[0].lat,locations[0].lon],14);
+      else if(locations.length>1)map.current.fitBounds(locations.map(l=>[l.lat,l.lon]),{padding:[35,35],maxZoom:14});
     }
   },[locations,selectedName]);
   useEffect(()=>{
